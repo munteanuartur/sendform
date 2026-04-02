@@ -1,0 +1,49 @@
+<form id="contactForm">
+    <input type="text" name="name" placeholder="Your Name" required>
+    <input type="email" name="email" placeholder="Your Email" required>
+    <textarea name="message" placeholder="Message" required></textarea>
+    <button type="submit" id="submitBtn">Send Message</button>
+</form>
+
+<p id="responseMessage"></p>
+
+<script>
+document.getElementById('contactForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const msg = document.getElementById('responseMessage');
+    
+    btn.disabled = true;
+    btn.innerText = "Sending...";
+
+    try {
+        // 1. Fetch the secret key from your Cloudflare Function
+        const keyResponse = await fetch('/api/key');
+        const { key } = await keyResponse.json();
+
+        // 2. Prepare the Form Data
+        const formData = new FormData(e.target);
+        formData.append("access_key", key);
+
+        // 3. Submit directly to Web3Forms from the BROWSER
+        const response = await fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            body: formData
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            msg.innerText = "Success! Your message was sent.";
+            e.target.reset();
+        } else {
+            msg.innerText = "Error: " + result.message;
+        }
+    } catch (err) {
+        msg.innerText = "Something went wrong. Please try again.";
+    } finally {
+        btn.disabled = false;
+        btn.innerText = "Send Message";
+    }
+});
+</script>
